@@ -1,6 +1,6 @@
 # CSI Global Housing Assignment
 
-Full-stack housing analytics assignment organized as a small monorepo. The current implementation includes the model-serving API foundation plus the first Property Value Estimator vertical slice through a Next.js portal and a separate Python estimator backend.
+Full-stack housing analytics assignment organized as a small monorepo. The current implementation includes the model-serving API, the Property Value Estimator flow, and the first Java-backed Property Market Analysis dashboard slice.
 
 ## Services
 
@@ -8,8 +8,8 @@ Full-stack housing analytics assignment organized as a small monorepo. The curre
 | --- | --- | --- | --- | --- |
 | Model API | `services/model-api` | `8000` | Implemented | Trains a housing price model and serves predictions. |
 | Estimator API | `services/estimator-api` | `8001` | Implemented | Validates estimator submissions and delegates prediction requests. |
-| Market API | `services/market-api` | `8080` | Planned | Serves market aggregate, filtering, what-if, and export endpoints. |
-| Web Portal | `apps/web` | `3000` | Implemented | Provides the shared portal shell and estimator submission UI. |
+| Market API | `services/market-api` | `8080` | Implemented | Serves market aggregate statistics and filtered property rows. |
+| Web Portal | `apps/web` | `3000` | Implemented | Provides the shared portal shell, estimator UI, and market dashboard. |
 
 ## Data
 
@@ -107,22 +107,47 @@ Useful commands:
 - `npm --workspace apps/web test -- --run`
 - `npm --workspace apps/web run build`
 
-Open `http://localhost:3000` for the portal or `http://localhost:3000/estimator` for the Property Value Estimator. The browser calls `NEXT_PUBLIC_ESTIMATOR_API_URL`, which defaults to `http://localhost:8001`.
+Open `http://localhost:3000` for the portal, `http://localhost:3000/estimator` for the Property Value Estimator, or `http://localhost:3000/market` for Property Market Analysis. The browser calls `NEXT_PUBLIC_ESTIMATOR_API_URL`, which defaults to `http://localhost:8001`. Server-rendered market data uses `MARKET_API_URL`, which defaults to `http://localhost:8080` locally and `http://market-api:8080` in Docker Compose.
+
+## Market API
+
+The market backend requires Java 21 and Maven. From the repository root:
+
+```bash
+cd services/market-api
+./mvnw test
+DATASET_PATH="../../data/House Price Dataset.csv" ./mvnw spring-boot:run
+```
+
+Useful endpoints:
+
+- Health: `http://localhost:8080/health`
+- Market summary: `http://localhost:8080/market/summary`
+- Filtered property rows: `http://localhost:8080/market/properties`
+
+Example filtered request:
+
+```bash
+curl "http://localhost:8080/market/properties?minBedrooms=3&minSchoolRating=8&maxDistance=5&sortBy=price&sortDirection=desc&limit=25"
+```
 
 ## Docker Compose
 
-The root `docker-compose.yml` runs the model API, estimator API, and web portal for the Phase 2 demo path.
+The root `docker-compose.yml` runs the model API, estimator API, market API, and web portal for the current demo path.
 
 ```bash
-docker compose up --build model-api estimator-api web
+docker compose up --build
 ```
 
 Then open:
 
 - Portal: `http://localhost:3000`
 - Estimator: `http://localhost:3000/estimator`
+- Market dashboard: `http://localhost:3000/market`
 - Model Swagger: `http://localhost:8000/docs`
 - Estimator Swagger: `http://localhost:8001/docs`
+- Market health: `http://localhost:8080/health`
+- Market summary: `http://localhost:8080/market/summary`
 
 ## Environment
 
@@ -135,10 +160,11 @@ cp .env.example .env
 Current variables:
 
 - `HOUSING_DATASET_PATH`: optional model API dataset override.
-- `MODEL_API_URL`: service URL used by estimator and future market APIs.
+- `MODEL_API_URL`: service URL used by estimator and future market what-if APIs.
 - `ESTIMATOR_API_URL`: server-side estimator service URL used by the web portal.
 - `NEXT_PUBLIC_ESTIMATOR_API_URL`: browser-facing estimator service URL used by the web portal.
-- `MARKET_API_URL`: service URL used by the future web portal.
+- `MARKET_API_URL`: server-side market service URL used by the web portal.
+- `NEXT_PUBLIC_MARKET_API_URL`: browser-facing market service URL reserved for client-side market features.
 
 ## Assignment Feature Checklist
 
@@ -146,8 +172,9 @@ Current variables:
 - [x] Python estimator backend with validation, safe upstream error mapping, and model API delegation.
 - [x] Next.js App Router portal shell with accessible navigation, loading state, error boundary, and responsive Tailwind styling.
 - [x] Property Value Estimator form for the seven canonical housing features and prediction result display.
-- [ ] Estimator history, chart, and comparison view.
-- [ ] Java market analysis API and dashboard.
+- [x] Estimator history, chart, and comparison view.
+- [x] Java market analysis API and dashboard summary/table slice.
+- [ ] Market what-if analysis and CSV/PDF exports.
 
 ## Repository Hygiene
 
