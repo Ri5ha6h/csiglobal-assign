@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -19,6 +20,7 @@ public class MarketAnalysisService {
     this.datasetService = datasetService;
   }
 
+  @Cacheable("marketSummary")
   public MarketSummary summarize(MarketFilters filters) {
     List<HousingRecord> rows = properties(filters, false);
     if (rows.isEmpty()) {
@@ -37,6 +39,7 @@ public class MarketAnalysisService {
         segment(rows, this::schoolRatingBand));
   }
 
+  @Cacheable("marketProperties")
   public List<HousingRecord> properties(MarketFilters filters) {
     return properties(filters, true);
   }

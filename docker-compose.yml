@@ -50,8 +50,12 @@ services:
     container_name: csiglobal-market-api
     environment:
       DATASET_PATH: /app/data/House Price Dataset.csv
+      MODEL_API_URL: http://model-api:8000
     ports:
       - "8080:8080"
+    depends_on:
+      model-api:
+        condition: service_healthy
     healthcheck:
       test:
         - CMD

@@ -23,6 +23,21 @@ export type PropertyRow = {
   price: number;
 };
 
+export type HousingFeatures = {
+  square_footage: number;
+  bedrooms: number;
+  bathrooms: number;
+  year_built: number;
+  lot_size: number;
+  distance_to_city_center: number;
+  school_rating: number;
+};
+
+export type WhatIfPrediction = {
+  features: HousingFeatures;
+  predictedPrice: number;
+};
+
 export type MarketFilters = {
   minBedrooms?: number;
   minBathrooms?: number;
@@ -78,4 +93,20 @@ export async function fetchMarketSummary(filters?: MarketFilters) {
 
 export async function fetchMarketProperties(filters?: MarketFilters) {
   return fetchJson<PropertyRow[]>("/market/properties", filters);
+}
+
+export async function requestWhatIfPrediction(features: HousingFeatures) {
+  const response = await fetch(buildUrl("/market/what-if"), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(features)
+  });
+  if (!response.ok) {
+    throw new Error(`What-if request failed with status ${response.status}`);
+  }
+  return response.json() as Promise<WhatIfPrediction>;
+}
+
+export function getMarketExportUrl(format: "csv" | "pdf", filters?: MarketFilters) {
+  return buildUrl(`/market/export.${format}`, filters).toString();
 }

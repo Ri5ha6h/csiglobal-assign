@@ -3,9 +3,11 @@
 import { useMemo, useState } from "react";
 import React from "react";
 
+import { ExportActions } from "@/components/market/ExportActions";
 import { MarketFilters } from "@/components/market/MarketFilters";
 import { MarketSummaryCards } from "@/components/market/MarketSummaryCards";
 import { filterRows, PropertyTable } from "@/components/market/PropertyTable";
+import { WhatIfTool } from "@/components/market/WhatIfTool";
 import { MarketFilters as FilterState, MarketSummary, PropertyRow } from "@/lib/api/market";
 
 type Props = {
@@ -39,6 +41,10 @@ export function MarketDashboard({ initialSummary, initialRows }: Props) {
     <div className="space-y-6">
       <MarketSummaryCards summary={summary} />
       <MarketFilters filters={filters} onChange={setFilters} />
+      <div className="grid gap-6 xl:grid-cols-[1.4fr_0.9fr]">
+        <WhatIfTool />
+        <ExportActions filters={filters} />
+      </div>
       <PropertyTable rows={initialRows} filters={filters} />
     </div>
   );
