@@ -54,3 +54,6 @@ assign-docs/
 
 # Docker local state
 *.pid
+
+# Riptide artifacts (cloud-synced)
+.humanlayer/tasks/

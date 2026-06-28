@@ -1,0 +1,94 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-ink: 31 43 36;
+  --color-paper: 249 244 234;
+  --color-moss: 59 103 82;
+  --color-clay: 183 89 62;
+  --color-gold: 214 167 77;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-height: 100%;
+  scroll-behavior: smooth;
+}
+
+body {
+  min-height: 100%;
+  margin: 0;
+  background:
+    radial-gradient(circle at top left, rgb(var(--color-gold) / 0.28), transparent 34rem),
+    radial-gradient(circle at 85% 10%, rgb(var(--color-moss) / 0.18), transparent 28rem),
+    linear-gradient(135deg, #fbf6ec 0%, #efe4d1 54%, #e4d6bf 100%);
+  color: rgb(var(--color-ink));
+  font-family: Avenir Next, Trebuchet MS, Verdana, sans-serif;
+}
+
+a {
+  color: inherit;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 50;
+  border-radius: 999px;
+  background: rgb(var(--color-ink));
+  color: rgb(var(--color-paper));
+  padding: 0.75rem 1rem;
+  transition: top 180ms ease;
+}
+
+.skip-link:focus {
+  top: 1rem;
+}
+
+.portal-card {
+  border: 1px solid rgb(var(--color-ink) / 0.12);
+  border-radius: 2rem;
+  background: rgb(255 252 245 / 0.78);
+  box-shadow: 0 24px 80px rgb(31 43 36 / 0.14);
+  backdrop-filter: blur(18px);
+}
+
+.field-label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  color: rgb(var(--color-ink));
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.field-input {
+  width: 100%;
+  border: 1px solid rgb(var(--color-ink) / 0.18);
+  border-radius: 1rem;
+  background: rgb(255 255 255 / 0.72);
+  padding: 0.8rem 0.95rem;
+  outline: none;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.field-input:focus {
+  border-color: rgb(var(--color-moss));
+  box-shadow: 0 0 0 4px rgb(var(--color-moss) / 0.16);
+}
+
+.error-text {
+  color: #9f351f;
+  font-size: 0.82rem;
+  font-weight: 600;
+}

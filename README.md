@@ -1,15 +1,15 @@
 # CSI Global Housing Assignment
 
-Full-stack housing analytics assignment organized as a small monorepo. The current implementation includes the model-serving API foundation; the estimator portal, estimator backend, market backend, and orchestration will be added in later phases.
+Full-stack housing analytics assignment organized as a small monorepo. The current implementation includes the model-serving API foundation plus the first Property Value Estimator vertical slice through a Next.js portal and a separate Python estimator backend.
 
 ## Services
 
 | Service | Path | Port | Status | Purpose |
 | --- | --- | --- | --- | --- |
 | Model API | `services/model-api` | `8000` | Implemented | Trains a housing price model and serves predictions. |
-| Estimator API | `services/estimator-api` | `8001` | Planned | Validates estimator submissions and delegates prediction requests. |
+| Estimator API | `services/estimator-api` | `8001` | Implemented | Validates estimator submissions and delegates prediction requests. |
 | Market API | `services/market-api` | `8080` | Planned | Serves market aggregate, filtering, what-if, and export endpoints. |
-| Web Portal | `apps/web` | `3000` | Planned | Provides the estimator and market analysis user interface. |
+| Web Portal | `apps/web` | `3000` | Implemented | Provides the shared portal shell and estimator submission UI. |
 
 ## Data
 
@@ -58,15 +58,71 @@ Example prediction request:
 }
 ```
 
-## Docker Compose
+## Estimator API
 
-The root `docker-compose.yml` currently runs the implemented model service. Additional services will be added to the same compose file as their phases land.
+From the repository root:
 
 ```bash
-docker compose up --build model-api
+cd services/estimator-api
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -e ".[test]"
+MODEL_API_URL=http://localhost:8000 python -m pytest
+MODEL_API_URL=http://localhost:8000 python -m uvicorn app.main:app --host 0.0.0.0 --port 8001
 ```
 
-Then open `http://localhost:8000/docs`.
+Useful endpoints:
+
+- Swagger UI: `http://localhost:8001/docs`
+- Health: `http://localhost:8001/health`
+- Estimate: `POST http://localhost:8001/estimate`
+
+Example estimator request:
+
+```json
+{
+  "square_footage": 1550,
+  "bedrooms": 3,
+  "bathrooms": 2,
+  "year_built": 1997,
+  "lot_size": 6800,
+  "distance_to_city_center": 4.1,
+  "school_rating": 7.6
+}
+```
+
+## Web Portal
+
+Install and run the Next.js portal from the repository root:
+
+```bash
+npm install
+npm --workspace apps/web run dev
+```
+
+Useful commands:
+
+- `npm --workspace apps/web run typecheck`
+- `npm --workspace apps/web run lint`
+- `npm --workspace apps/web test -- --run`
+- `npm --workspace apps/web run build`
+
+Open `http://localhost:3000` for the portal or `http://localhost:3000/estimator` for the Property Value Estimator. The browser calls `NEXT_PUBLIC_ESTIMATOR_API_URL`, which defaults to `http://localhost:8001`.
+
+## Docker Compose
+
+The root `docker-compose.yml` runs the model API, estimator API, and web portal for the Phase 2 demo path.
+
+```bash
+docker compose up --build model-api estimator-api web
+```
+
+Then open:
+
+- Portal: `http://localhost:3000`
+- Estimator: `http://localhost:3000/estimator`
+- Model Swagger: `http://localhost:8000/docs`
+- Estimator Swagger: `http://localhost:8001/docs`
 
 ## Environment
 
@@ -79,9 +135,19 @@ cp .env.example .env
 Current variables:
 
 - `HOUSING_DATASET_PATH`: optional model API dataset override.
-- `MODEL_API_URL`: service URL used by future estimator and market APIs.
-- `ESTIMATOR_API_URL`: service URL used by the future web portal.
+- `MODEL_API_URL`: service URL used by estimator and future market APIs.
+- `ESTIMATOR_API_URL`: server-side estimator service URL used by the web portal.
+- `NEXT_PUBLIC_ESTIMATOR_API_URL`: browser-facing estimator service URL used by the web portal.
 - `MARKET_API_URL`: service URL used by the future web portal.
+
+## Assignment Feature Checklist
+
+- [x] FastAPI model service with health, model-info, prediction, and Swagger support.
+- [x] Python estimator backend with validation, safe upstream error mapping, and model API delegation.
+- [x] Next.js App Router portal shell with accessible navigation, loading state, error boundary, and responsive Tailwind styling.
+- [x] Property Value Estimator form for the seven canonical housing features and prediction result display.
+- [ ] Estimator history, chart, and comparison view.
+- [ ] Java market analysis API and dashboard.
 
 ## Repository Hygiene
 

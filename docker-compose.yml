@@ -19,6 +19,45 @@ services:
       retries: 3
       start_period: 10s
 
+  estimator-api:
+    build:
+      context: .
+      dockerfile: services/estimator-api/Dockerfile
+    container_name: csiglobal-estimator-api
+    environment:
+      MODEL_API_URL: http://model-api:8000
+      CORS_ALLOW_ORIGINS: http://localhost:3000,http://web:3000
+    ports:
+      - "8001:8001"
+    depends_on:
+      model-api:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health').read()"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    container_name: csiglobal-web
+    environment:
+      NEXT_PUBLIC_ESTIMATOR_API_URL: http://localhost:8001
+      ESTIMATOR_API_URL: http://estimator-api:8001
+      NEXT_PUBLIC_MARKET_API_URL: http://localhost:8080
+    ports:
+      - "3000:3000"
+    depends_on:
+      estimator-api:
+        condition: service_healthy
+
 networks:
   default:
     name: csiglobal-local
