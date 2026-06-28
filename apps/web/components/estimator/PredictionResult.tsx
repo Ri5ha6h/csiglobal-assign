@@ -1,10 +1,7 @@
 import React from "react";
 
 import { EstimateResponse } from "@/lib/api/estimator";
-
-function formatCurrency(value: number) {
-  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(value);
-}
+import { formatCurrency } from "@/lib/format";
 
 export function PredictionResult({ result }: { result: EstimateResponse | null }) {
   if (!result) {
