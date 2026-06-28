@@ -1,0 +1,56 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+*.egg-info/
+.eggs/
+pip-wheel-metadata/
+.venv/
+venv/
+env/
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+dist/
+coverage/
+.turbo/
+.npm/
+.pnpm-store/
+*.tsbuildinfo
+
+# Java
+target/
+build/
+.gradle/
+.mvn/wrapper/maven-wrapper.jar
+*.class
+*.jar
+*.war
+
+# Generated exports, logs, and local files
+exports/
+*.csv.tmp
+*.pdf.tmp
+*.log
+logs/
+.DS_Store
+.idea/
+.vscode/
+.env
+.env.*
+!.env.example
+
+# Assignment source documents and cloud-synced task artifacts
+assign-docs/
+.humanlayer/
+
+# Docker local state
+*.pid
