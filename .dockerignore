@@ -1,9 +1,7 @@
 .git
 .gitignore
-.dockerignore
 .humanlayer
 assign-docs
-README.md
 
 **/__pycache__
 **/*.py[cod]
@@ -28,3 +26,6 @@ README.md
 .DS_Store
 *.log
 exports
+.env
+.env.*
+!.env.example

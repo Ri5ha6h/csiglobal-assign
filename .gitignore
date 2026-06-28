@@ -24,6 +24,7 @@ coverage/
 .turbo/
 .npm/
 .pnpm-store/
+next-env.d.ts
 *.tsbuildinfo
 
 # Java

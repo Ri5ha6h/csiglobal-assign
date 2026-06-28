@@ -1,28 +1,81 @@
 # CSI Global Housing Assignment
 
-Full-stack housing analytics assignment organized as a small monorepo. The current implementation includes the model-serving API, the Property Value Estimator flow, and the first Java-backed Property Market Analysis dashboard slice.
+Full-stack housing analytics assignment organized as a reviewable monorepo. It includes a FastAPI/scikit-learn model service, a Python FastAPI estimator facade, a Java 21 / Spring Boot market backend, and a Next.js App Router portal for the Property Value Estimator and Property Market Analysis applications.
 
-## Services
+## Service Map
 
-| Service | Path | Port | Status | Purpose |
-| --- | --- | --- | --- | --- |
-| Model API | `services/model-api` | `8000` | Implemented | Trains a housing price model and serves predictions. |
-| Estimator API | `services/estimator-api` | `8001` | Implemented | Validates estimator submissions and delegates prediction requests. |
-| Market API | `services/market-api` | `8080` | Implemented | Serves market aggregate statistics and filtered property rows. |
-| Web Portal | `apps/web` | `3000` | Implemented | Provides the shared portal shell, estimator UI, and market dashboard. |
+| Service | Path | Port | Responsibility |
+| --- | --- | --- | --- |
+| Model API | `services/model-api` | `8000` | Trains the regression model from `data/House Price Dataset.csv`, exposes health, model-info, prediction, and Swagger docs. |
+| Estimator API | `services/estimator-api` | `8001` | Validates App 1 submissions, calls the model API, and maps upstream failures into user-safe responses. |
+| Market API | `services/market-api` | `8080` | Loads the housing dataset, computes aggregate market analytics, caches filtered responses, delegates what-if predictions, and generates CSV/PDF exports. |
+| Web Portal | `apps/web` | `3000` | Provides shared navigation, accessible loading/error/not-found states, estimator history/comparison, market dashboard, what-if, and export controls. |
 
 ## Data
 
 The canonical assignment data lives in `data/`:
 
-- `data/House Price Dataset.csv` is used to train the model.
-- `data/Test Data For Prediction.csv` is used for demos and prediction fixtures.
+- `data/House Price Dataset.csv` trains the model and powers market analytics.
+- `data/Test Data For Prediction.csv` provides sample prediction inputs for demos.
 
-The source assignment documents in `assign-docs/` are intentionally ignored by Git.
+The assignment source documents live in `assign-docs/` and are intentionally ignored by Git.
 
-## Model API
+## Quick Start With Docker
 
-From the repository root:
+Docker Compose is the easiest interview-demo path. It builds and runs all four services on one local network.
+
+```bash
+docker compose up --build
+```
+
+Open these URLs after the services are healthy:
+
+- Portal: `http://localhost:3000`
+- Property Value Estimator: `http://localhost:3000/estimator`
+- Property Market Analysis: `http://localhost:3000/market`
+- Model Swagger/OpenAPI: `http://localhost:8000/docs`
+- Estimator Swagger/OpenAPI: `http://localhost:8001/docs`
+- Model health: `http://localhost:8000/health`
+- Estimator health: `http://localhost:8001/health`
+- Market health: `http://localhost:8080/health`
+- Market summary: `http://localhost:8080/market/summary`
+
+Stop the stack with:
+
+```bash
+docker compose down
+```
+
+## Environment
+
+Copy `.env.example` to `.env` if you want local overrides:
+
+```bash
+cp .env.example .env
+```
+
+Important variables:
+
+- `HOUSING_DATASET_PATH`: dataset path for the model API inside Docker.
+- `DATASET_PATH`: dataset path for the market API inside Docker.
+- `MODEL_API_URL`: service URL used by estimator and market backends.
+- `ESTIMATOR_API_URL`: server-side estimator URL available to the web app.
+- `MARKET_API_URL`: server-side market URL used by server-rendered market data.
+- `NEXT_PUBLIC_MODEL_API_URL`: browser-facing model URL for landing-page service checks.
+- `NEXT_PUBLIC_ESTIMATOR_API_URL`: browser-facing estimator URL used by estimator submissions.
+- `NEXT_PUBLIC_MARKET_API_URL`: browser-facing market URL used by what-if/export controls and service checks.
+
+## Local Development
+
+Install web dependencies from the repository root:
+
+```bash
+npm install
+```
+
+Run each service in a separate terminal.
+
+### Model API
 
 ```bash
 cd services/model-api
@@ -46,21 +99,19 @@ Example prediction request:
 {
   "items": [
     {
-      "square_footage": 2200,
-      "bedrooms": 4,
-      "bathrooms": 2.5,
-      "year_built": 2015,
-      "lot_size": 0.25,
-      "distance_to_city_center": 8.2,
-      "school_rating": 8
+      "square_footage": 1550,
+      "bedrooms": 3,
+      "bathrooms": 2,
+      "year_built": 1997,
+      "lot_size": 6800,
+      "distance_to_city_center": 4.1,
+      "school_rating": 7.6
     }
   ]
 }
 ```
 
-## Estimator API
-
-From the repository root:
+### Estimator API
 
 ```bash
 cd services/estimator-api
@@ -77,46 +128,14 @@ Useful endpoints:
 - Health: `http://localhost:8001/health`
 - Estimate: `POST http://localhost:8001/estimate`
 
-Example estimator request:
+### Market API
 
-```json
-{
-  "square_footage": 1550,
-  "bedrooms": 3,
-  "bathrooms": 2,
-  "year_built": 1997,
-  "lot_size": 6800,
-  "distance_to_city_center": 4.1,
-  "school_rating": 7.6
-}
-```
-
-## Web Portal
-
-Install and run the Next.js portal from the repository root:
-
-```bash
-npm install
-npm --workspace apps/web run dev
-```
-
-Useful commands:
-
-- `npm --workspace apps/web run typecheck`
-- `npm --workspace apps/web run lint`
-- `npm --workspace apps/web test -- --run`
-- `npm --workspace apps/web run build`
-
-Open `http://localhost:3000` for the portal, `http://localhost:3000/estimator` for the Property Value Estimator, or `http://localhost:3000/market` for Property Market Analysis. The browser calls `NEXT_PUBLIC_ESTIMATOR_API_URL`, which defaults to `http://localhost:8001`. Server-rendered market data uses `MARKET_API_URL`, which defaults to `http://localhost:8080` locally and `http://market-api:8080` in Docker Compose.
-
-## Market API
-
-The market backend requires Java 21 and Maven. From the repository root:
+The market backend requires Java 21 and Maven.
 
 ```bash
 cd services/market-api
 ./mvnw test
-DATASET_PATH="../../data/House Price Dataset.csv" ./mvnw spring-boot:run
+DATASET_PATH="../../data/House Price Dataset.csv" MODEL_API_URL=http://localhost:8000 ./mvnw spring-boot:run
 ```
 
 Useful endpoints:
@@ -124,6 +143,9 @@ Useful endpoints:
 - Health: `http://localhost:8080/health`
 - Market summary: `http://localhost:8080/market/summary`
 - Filtered property rows: `http://localhost:8080/market/properties`
+- What-if prediction: `POST http://localhost:8080/market/what-if`
+- CSV export: `http://localhost:8080/market/export.csv`
+- PDF export: `http://localhost:8080/market/export.pdf`
 
 Example filtered request:
 
@@ -131,51 +153,60 @@ Example filtered request:
 curl "http://localhost:8080/market/properties?minBedrooms=3&minSchoolRating=8&maxDistance=5&sortBy=price&sortDirection=desc&limit=25"
 ```
 
-## Docker Compose
-
-The root `docker-compose.yml` runs the model API, estimator API, market API, and web portal for the current demo path.
+### Web Portal
 
 ```bash
-docker compose up --build
+npm --workspace apps/web run dev
 ```
 
-Then open:
+Open `http://localhost:3000` for the portal, `http://localhost:3000/estimator` for App 1, or `http://localhost:3000/market` for App 2.
 
-- Portal: `http://localhost:3000`
-- Estimator: `http://localhost:3000/estimator`
-- Market dashboard: `http://localhost:3000/market`
-- Model Swagger: `http://localhost:8000/docs`
-- Estimator Swagger: `http://localhost:8001/docs`
-- Market health: `http://localhost:8080/health`
-- Market summary: `http://localhost:8080/market/summary`
+## Verification
 
-## Environment
-
-Copy `.env.example` to `.env` for local overrides when additional services are implemented:
+Run the full source verification suite from the repository root:
 
 ```bash
-cp .env.example .env
+./scripts/verify.sh
 ```
 
-Current variables:
+The script runs:
 
-- `HOUSING_DATASET_PATH`: optional model API dataset override.
-- `MODEL_API_URL`: service URL used by estimator and future market what-if APIs.
-- `ESTIMATOR_API_URL`: server-side estimator service URL used by the web portal.
-- `NEXT_PUBLIC_ESTIMATOR_API_URL`: browser-facing estimator service URL used by the web portal.
-- `MARKET_API_URL`: server-side market service URL used by the web portal.
-- `NEXT_PUBLIC_MARKET_API_URL`: browser-facing market service URL reserved for client-side market features.
+- `cd services/model-api && python -m pytest`
+- `cd services/estimator-api && python -m pytest`
+- `cd services/market-api && ./mvnw test`
+- `cd apps/web && npm run typecheck`
+- `cd apps/web && npm run lint`
+- `cd apps/web && npm test -- --run`
+- `cd apps/web && npm run build`
+
+Individual web commands are also available from the repository root:
+
+```bash
+npm --workspace apps/web run typecheck
+npm --workspace apps/web run lint
+npm --workspace apps/web test -- --run
+npm --workspace apps/web run build
+```
 
 ## Assignment Feature Checklist
 
-- [x] FastAPI model service with health, model-info, prediction, and Swagger support.
+- [x] FastAPI model service with health, model-info, prediction, batch prediction, Dockerfile, and Swagger support.
 - [x] Python estimator backend with validation, safe upstream error mapping, and model API delegation.
-- [x] Next.js App Router portal shell with accessible navigation, loading state, error boundary, and responsive Tailwind styling.
-- [x] Property Value Estimator form for the seven canonical housing features and prediction result display.
-- [x] Estimator history, chart, and comparison view.
-- [x] Java market analysis API and dashboard summary/table slice.
-- [ ] Market what-if analysis and CSV/PDF exports.
+- [x] Next.js App Router portal shell with shared navigation, responsive Tailwind styling, loading boundaries, error boundaries, and not-found state.
+- [x] Property Value Estimator form for the seven canonical housing features, prediction display, local history, charting, and comparison.
+- [x] Java market analysis API with aggregate statistics, segment filters, cached responses, what-if prediction, CSV export, and PDF export.
+- [x] Property Market Analysis dashboard with summary cards, filters, responsive table, what-if tool, and export actions.
+- [x] Docker Compose orchestration for `web`, `model-api`, `estimator-api`, and `market-api`.
+- [x] Single verification script for backend, frontend, and build checks.
+
+## Demo Walkthrough
+
+1. Start the stack with `docker compose up --build`.
+2. Open `http://localhost:3000` and confirm the landing page service-health badges render.
+3. Navigate to `/estimator`, submit a valid property, refresh, and confirm history persists.
+4. Navigate to `/market`, apply filters, submit a what-if scenario, and download CSV/PDF exports.
+5. Open `http://localhost:8000/docs`, run `/model-info`, and submit a sample `/predict` request.
 
 ## Repository Hygiene
 
-The project ignores generated caches, virtual environments, Node build artifacts, Java build outputs, local env files, logs, IDE folders, Docker-local state, cloud-synced HumanLayer task artifacts, and `assign-docs/`.
+The project ignores generated caches, Python virtual environments, Node build artifacts, Java build outputs, local env files, logs, IDE folders, Docker-local state, cloud-synced HumanLayer artifacts, and assignment source documents.
